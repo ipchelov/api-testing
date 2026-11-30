@@ -2,8 +2,20 @@ import { Pool } from 'pg'
 import type { PoolClient } from 'pg'
 import type { DatabaseName } from '../config/database.config'
 
+const foreign_key_violation_code = '23503'
+
 export function createDatabasePool(connectionString: string): Pool {
   return new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000 })
+}
+
+export function isForeignKeyViolation(error: unknown, constraint: string): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === foreign_key_violation_code &&
+    'constraint' in error &&
+    error.constraint === constraint
+  )
 }
 
 export async function assertDatabase(

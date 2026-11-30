@@ -2,8 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { withDatabaseTransaction } from '../../src/db/database'
 import { buildTestApp, useTestDatabase } from '../helpers/database'
-
-type Project = { id: string; name: string; description: string | null; creatorId: string }
+import { createProject } from '../helpers/projects'
 
 const missingId = '00000000-0000-4000-8000-000000000001'
 
@@ -26,19 +25,8 @@ describe('Projects API', () => {
     if (app) await app.close()
   })
 
-  async function createProject(name = 'Project'): Promise<Project> {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/projects',
-      headers: adminHeaders,
-      payload: { name },
-    })
-    expect(response.statusCode).toBe(201)
-    return response.json<Project>()
-  }
-
   it('lets an admin create, read, patch, and delete a project', async () => {
-    const project = await createProject(`  ${'a'.repeat(120)}  `)
+    const project = await createProject(app, adminHeaders, `  ${'a'.repeat(120)}  `)
     expect(project).toEqual({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       name: 'a'.repeat(120),
@@ -67,7 +55,7 @@ describe('Projects API', () => {
   })
 
   it('preserves omitted fields and clears the description with null', async () => {
-    const project = await createProject()
+    const project = await createProject(app, adminHeaders)
     const url = `/projects/${project.id}`
 
     const updateDescription = await app.inject({
@@ -126,7 +114,7 @@ describe('Projects API', () => {
   })
 
   it('rejects viewer writes and preserves projects', async () => {
-    const project = await createProject()
+    const project = await createProject(app, adminHeaders)
     const url = `/projects/${project.id}`
     for (const request of [
       { method: 'POST', url: '/projects', payload: { name: 'Forbidden' } },

@@ -1,4 +1,4 @@
-const textWithoutNul = { type: 'string', pattern: '^[^\\u0000]*$' } as const
+import { textWithoutNul, uuidSchema } from './common.schemas'
 
 const projectProperties = {
   name: { ...textWithoutNul, minLength: 1, maxLength: 120 },
@@ -23,11 +23,6 @@ export const projectParamsSchema = {
   type: 'object',
   required: ['id'],
   properties: {
-    id: {
-      type: 'string',
-      pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-      minLength: 36,
-      maxLength: 36,
-    },
+    id: uuidSchema,
   },
 } as const

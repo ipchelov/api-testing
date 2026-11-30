@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { authenticateRequest, unauthorizedResponse } from '../auth/authenticate'
+import { isForeignKeyViolation } from '../db/database'
 import type { ProjectFields, ProjectsRepository } from '../repositories/projects.repository'
 import type { UsersRepository } from '../repositories/users.repository'
 import {
@@ -88,9 +89,16 @@ export function registerProjectsRoutes(
       '/projects/:id',
       { schema: { params: projectParamsSchema } },
       async (request, reply) => {
-        const removed = await projectsRepository.remove(request.params.id)
-        if (!removed) return reply.code(404).send(notFoundResponse)
-        return reply.code(204).send()
+        try {
+          const removed = await projectsRepository.remove(request.params.id)
+          if (!removed) return reply.code(404).send(notFoundResponse)
+          return reply.code(204).send()
+        } catch (error) {
+          if (isForeignKeyViolation(error, 'tasks_project_fk')) {
+            return reply.code(409).send({ error: 'Conflict', message: 'Project has tasks' })
+          }
+          throw error
+        }
       }
     )
   })
