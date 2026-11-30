@@ -2,7 +2,7 @@
 
 A TypeScript-based API project for practicing and demonstrating API testing approaches.
 
-Current release: `v0.5.0 - Projects API`
+Current release: `v0.6.0 - Tasks API`
 
 ## Tech Stack
 
@@ -169,7 +169,24 @@ See the [Projects API spec](specs/projects-api/spec.md) for validation and acces
 | `PATCH /projects/:id`  | `200` with the updated project. Send at least one editable field.   |
 | `DELETE /projects/:id` | `204` after permanent deletion.                                     |
 
-An existing development database needs `npm run db:migrate` before using these endpoints.
+Deleting a project with tasks returns `409`. Delete its tasks first to remove the project.
+
+### Tasks
+
+Both roles can read tasks. Only `admin` can write. Use the same Bearer token as for Projects.
+See the [Tasks API spec](specs/tasks-api/spec.md) for the response fields and validation rules.
+
+| Endpoint                          | Success response                                               |
+| --------------------------------- | -------------------------------------------------------------- |
+| `POST /projects/:projectId/tasks` | `201` with the new task. Send at least `title`.                |
+| `GET /projects/:projectId/tasks`  | `200` with the project's tasks ordered by ID.                  |
+| `GET /tasks/:id`                  | `200` with the task.                                           |
+| `PATCH /tasks/:id`                | `200` with the updated task. Send at least one editable field. |
+| `DELETE /tasks/:id`               | `204` after permanent deletion.                                |
+
+Tasks default to `todo` status and `medium` priority. Use `assigneeId` to assign a user
+and `null` to clear the assignment. Run `npm run db:migrate` against an existing development
+database before using these endpoints or deleting projects.
 
 ## Test Users
 
@@ -223,11 +240,12 @@ Current automated checks cover:
 - PostgreSQL repository lookups, SQL constraints, and repeatable migrations/seeds
 - password hashing, public user mapping, and database-target validation
 - projects CRUD, request validation, and role-based access
+- tasks CRUD, project-scoped lists, assignments, role-based access, and project deletion protection
 
 API tests use Fastify `inject`, so they verify API behavior without starting a real HTTP server.
 
 DB tests use only the local `api_testing_test` database. They check the configured URL and the actual
-database name before writes, apply migrations, and clear `public.projects` and then `public.users`
+database name before writes, apply migrations, and clear `public.tasks`, `public.projects`, then `public.users`
 before and after each test. The setup restores known hashed user fixtures before each case.
 Development `api_testing` is never a fallback. Do not run multiple DB test processes simultaneously
 against the same test database. Tests close their pools after completion; abrupt process termination
@@ -296,12 +314,20 @@ Completed:
 - Admin management and viewer read access
 - API integration tests
 
-## Next
-
 ### v0.6.0 - Tasks API
 
-Planned scope:
+Completed:
 
 - Tasks CRUD within projects
 - Task status, priority, creator, and assignee
 - PostgreSQL relationships and API integration tests
+- Protection against deleting projects with tasks
+
+## Next
+
+### v0.7.0 - Task Permissions
+
+Planned scope:
+
+- Allow viewers to update tasks assigned to them within the agreed permission rules
+- Cover allowed and forbidden updates with API integration tests
